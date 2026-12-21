@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WARNA } from '@/constants/warna';
 import { DAFTAR_PRODUK } from '@/data/produk';
 import KartuProduk from '@/components/KartuProduk';
+import BannerPromo from '@/components/BannerPromo';
 
 export default function Beranda() {
   return (
@@ -9,6 +10,8 @@ export default function Beranda() {
       <Text style={styles.sapaan}>Halo, selamat datang 👋</Text>
 
       <Text style={styles.judul}>Temukan produk favoritmu</Text>
+
+      <BannerPromo judul="Diskon Akhir Pekan" keterangan="Hemat hingga 30% untuk produk pilihan" />
 
       <View style={styles.grid}>
         {DAFTAR_PRODUK.map((produk) => (

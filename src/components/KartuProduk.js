@@ -11,7 +11,7 @@ export default function KartuProduk({ produk }) {
 
       <View style={styles.info}>
         <Text style={styles.kategori} numberOfLines={1}>
-          {produk.category}
+          {produk.category.split('-').join(' ')}
         </Text>
 
         <Text style={styles.nama} numberOfLines={2}>

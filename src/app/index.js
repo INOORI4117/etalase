@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 import { DAFTAR_PRODUK } from '@/data/produk';
 import KartuProduk from '@/components/KartuProduk';
 import BannerPromo from '@/components/BannerPromo';
 
+const daftarKategori = ['semua', ...new Set(DAFTAR_PRODUK.map((produk) => produk.category))];
+
 export default function Beranda() {
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
+  const [kategoriAktif, setKategoriAktif] = useState('semua');
+  const [urutTermurah, setUrutTermurah] = useState(false);
 
   function ubahFavorit(id) {
     if (favorit.includes(id)) {
@@ -18,7 +22,9 @@ export default function Beranda() {
     }
   }
 
-  const produkTampil = DAFTAR_PRODUK.filter((produk) => produk.title.toLowerCase().includes(kataKunci.toLowerCase()));
+  const produkTampil = DAFTAR_PRODUK.filter((produk) => produk.title.toLowerCase().includes(kataKunci.toLowerCase()) && (kategoriAktif === 'semua' || produk.category === kategoriAktif));
+
+  const produkAkhir = urutTermurah ? [...produkTampil].sort((a, b) => a.price - b.price) : produkTampil;
 
   return (
     <View style={styles.layar}>
@@ -41,11 +47,26 @@ export default function Beranda() {
           )}
         </View>
 
-        <Text style={styles.jumlah}>{produkTampil.length} produk ditemukan</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.daftarKategori} contentContainerStyle={styles.isiKategori}>
+          {daftarKategori.map((kategori) => (
+            <Pressable key={kategori} onPress={() => setKategoriAktif(kategori)} style={[styles.tombolKategori, kategoriAktif === kategori && styles.kategoriAktif]}>
+              <Text style={[styles.teksKategori, kategoriAktif === kategori && styles.teksAktif]}>{kategori.split('-').join(' ')}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        <View style={styles.barisHasil}>
+          <Text style={styles.jumlah}>{produkAkhir.length} produk ditemukan</Text>
+
+          <Pressable onPress={() => setUrutTermurah(!urutTermurah)} style={[styles.tombolUrut, urutTermurah && styles.kategoriAktif]}>
+            <Ionicons name="swap-vertical" size={16} color={urutTermurah ? '#FFFFFF' : WARNA.utama} />
+            <Text style={[styles.teksUrut, urutTermurah && styles.teksAktif]}>Termurah</Text>
+          </Pressable>
+        </View>
       </View>
 
       <FlatList
-        data={produkTampil}
+        data={produkAkhir}
         keyExtractor={(produk) => produk.id.toString()}
         numColumns={2}
         columnWrapperStyle={styles.barisKolom}
@@ -59,7 +80,7 @@ export default function Beranda() {
 
             <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
 
-            <Text style={styles.teksKosong}>Coba kata kunci lain, misalnya "watch" atau "apple".</Text>
+            <Text style={styles.teksKosong}>Coba kata kunci atau kategori lain.</Text>
           </View>
         }
       />
@@ -102,11 +123,59 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: WARNA.teks,
   },
+  daftarKategori: {
+    marginTop: 12,
+    flexGrow: 0,
+  },
+  isiKategori: {
+    gap: 8,
+  },
+  tombolKategori: {
+    backgroundColor: WARNA.kartu,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  kategoriAktif: {
+    backgroundColor: WARNA.utama,
+    borderColor: WARNA.utama,
+  },
+  teksKategori: {
+    fontSize: 13,
+    color: WARNA.teks,
+    textTransform: 'capitalize',
+  },
+  teksAktif: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+  barisHasil: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 12,
+  },
   jumlah: {
     fontSize: 13,
     color: WARNA.teksRedup,
-    marginTop: 12,
-    marginBottom: 12,
+  },
+  tombolUrut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: WARNA.kartu,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  teksUrut: {
+    fontSize: 13,
+    color: WARNA.utama,
+    fontWeight: '600',
   },
   isiDaftar: {
     paddingHorizontal: 16,

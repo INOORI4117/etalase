@@ -14,7 +14,8 @@ export default function LayoutUtama() {
           contentStyle: { backgroundColor: WARNA.latar },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Etalase' }} />{' '}
+        <Stack.Screen name="index" options={{ title: 'Etalase' }} />
+        <Stack.Screen name="produk/[id]" options={{ title: 'Detail Produk' }} />
       </Stack>
     </>
   );

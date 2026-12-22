@@ -1,18 +1,42 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
-import { DAFTAR_PRODUK } from '@/data/produk';
 import KartuProduk from '@/components/KartuProduk';
 import BannerPromo from '@/components/BannerPromo';
-
-const daftarKategori = ['semua', ...new Set(DAFTAR_PRODUK.map((produk) => produk.category))];
+import { LayarError, LayarMemuat } from '@/components/LayarStatus';
+import { ambilDaftarProduk } from '@/lib/api';
 
 export default function Beranda() {
+  const router = useRouter();
+
+  const [daftarProduk, setDaftarProduk] = useState([]);
+  const [memuat, setMemuat] = useState(true);
+  const [pesanError, setPesanError] = useState('');
+
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
   const [kategoriAktif, setKategoriAktif] = useState('semua');
   const [urutTermurah, setUrutTermurah] = useState(false);
+
+  async function muatProduk() {
+    setMemuat(true);
+    setPesanError('');
+
+    try {
+      const data = await ambilDaftarProduk();
+      setDaftarProduk(data);
+    } catch (error) {
+      setPesanError(error.message);
+    } finally {
+      setMemuat(false);
+    }
+  }
+
+  useEffect(() => {
+    muatProduk();
+  }, []);
 
   function ubahFavorit(id) {
     if (favorit.includes(id)) {
@@ -22,7 +46,17 @@ export default function Beranda() {
     }
   }
 
-  const produkTampil = DAFTAR_PRODUK.filter((produk) => produk.title.toLowerCase().includes(kataKunci.toLowerCase()) && (kategoriAktif === 'semua' || produk.category === kategoriAktif));
+  if (memuat) {
+    return <LayarMemuat />;
+  }
+
+  if (pesanError) {
+    return <LayarError pesan={pesanError} onCobaLagi={muatProduk} />;
+  }
+
+  const daftarKategori = ['semua', ...new Set(daftarProduk.map((produk) => produk.category))];
+
+  const produkTampil = daftarProduk.filter((produk) => produk.title.toLowerCase().includes(kataKunci.toLowerCase()) && (kategoriAktif === 'semua' || produk.category === kategoriAktif));
 
   const produkAkhir = urutTermurah ? [...produkTampil].sort((a, b) => a.price - b.price) : produkTampil;
 
@@ -60,6 +94,7 @@ export default function Beranda() {
 
           <Pressable onPress={() => setUrutTermurah(!urutTermurah)} style={[styles.tombolUrut, urutTermurah && styles.kategoriAktif]}>
             <Ionicons name="swap-vertical" size={16} color={urutTermurah ? '#FFFFFF' : WARNA.utama} />
+
             <Text style={[styles.teksUrut, urutTermurah && styles.teksAktif]}>Termurah</Text>
           </Pressable>
         </View>
@@ -73,7 +108,7 @@ export default function Beranda() {
         contentContainerStyle={styles.isiDaftar}
         extraData={favorit}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => <KartuProduk produk={item} favorit={favorit.includes(item.id)} onTekanFavorit={() => ubahFavorit(item.id)} />}
+        renderItem={({ item }) => <KartuProduk produk={item} favorit={favorit.includes(item.id)} onTekan={() => router.push(`/produk/${item.id}`)} onTekanFavorit={() => ubahFavorit(item.id)} />}
         ListEmptyComponent={
           <View style={styles.kosong}>
             <Ionicons name="search-outline" size={56} color={WARNA.garis} />

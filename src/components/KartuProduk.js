@@ -2,9 +2,9 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
+export default function KartuProduk({ produk, favorit, onTekan, onTekanFavorit }) {
   return (
-    <View style={styles.kartu}>
+    <Pressable style={styles.kartu} onPress={onTekan}>
       <View style={styles.wadahGambar}>
         <Image source={{ uri: produk.thumbnail }} style={styles.gambar} resizeMode="contain" />
 
@@ -31,7 +31,7 @@ export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
           </View>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

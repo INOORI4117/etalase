@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
@@ -8,14 +8,17 @@ import { ambilDetailProduk } from '@/lib/api';
 
 export default function DetailProduk() {
   const { id } = useLocalSearchParams();
+  const { width } = useWindowDimensions();
 
   const [produk, setProduk] = useState(null);
   const [memuat, setMemuat] = useState(true);
   const [pesanError, setPesanError] = useState('');
+  const [fotoAktif, setFotoAktif] = useState(0);
 
   async function muatDetail() {
     setMemuat(true);
     setPesanError('');
+    setFotoAktif(0);
 
     try {
       const data = await ambilDetailProduk(id);
@@ -39,10 +42,36 @@ export default function DetailProduk() {
     return <LayarError pesan={pesanError} onCobaLagi={muatDetail} />;
   }
 
+  const daftarFoto = produk.images?.length > 0 ? produk.images : [produk.thumbnail];
+
   return (
     <ScrollView style={styles.layar} contentContainerStyle={styles.isi}>
       <View style={styles.wadahGambar}>
-        <Image source={{ uri: produk.thumbnail }} style={styles.gambar} resizeMode="contain" />
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(event) => {
+            const posisi = event.nativeEvent.contentOffset.x;
+            setFotoAktif(Math.round(posisi / width));
+          }}
+        >
+          {daftarFoto.map((foto, index) => (
+            <View key={index} style={[styles.slide, { width }]}>
+              <Image source={{ uri: foto }} style={styles.gambar} resizeMode="contain" />
+            </View>
+          ))}
+        </ScrollView>
+
+        <View style={styles.indikator}>
+          {daftarFoto.map((foto, index) => (
+            <View key={index} style={[styles.titik, fotoAktif === index && styles.titikAktif]} />
+          ))}
+        </View>
+
+        <Text style={styles.nomorFoto}>
+          {fotoAktif + 1} / {daftarFoto.length}
+        </Text>
       </View>
 
       <View style={styles.panel}>
@@ -95,6 +124,7 @@ function BarisInfo({ label, nilai }) {
 
 const styles = StyleSheet.create({
   layar: {
+    flex: 1,
     backgroundColor: WARNA.kartu,
   },
   isi: {
@@ -104,11 +134,37 @@ const styles = StyleSheet.create({
     backgroundColor: WARNA.latarGambar,
     paddingTop: 24,
     paddingBottom: 48,
+  },
+  slide: {
     alignItems: 'center',
+    justifyContent: 'center',
   },
   gambar: {
     width: '70%',
     aspectRatio: 1,
+  },
+  indikator: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 16,
+  },
+  titik: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: WARNA.garis,
+  },
+  titikAktif: {
+    width: 20,
+    backgroundColor: WARNA.utama,
+  },
+  nomorFoto: {
+    textAlign: 'center',
+    color: WARNA.teksRedup,
+    fontSize: 12,
+    marginTop: 8,
   },
   panel: {
     backgroundColor: WARNA.kartu,

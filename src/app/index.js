@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
@@ -14,6 +14,7 @@ export default function Beranda() {
   const [daftarProduk, setDaftarProduk] = useState([]);
   const [memuat, setMemuat] = useState(true);
   const [pesanError, setPesanError] = useState('');
+  const [menyegarkan, setMenyegarkan] = useState(false);
 
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
@@ -37,6 +38,19 @@ export default function Beranda() {
   useEffect(() => {
     muatProduk();
   }, []);
+
+  async function segarkan() {
+    setMenyegarkan(true);
+
+    try {
+      const data = await ambilDaftarProduk();
+      setDaftarProduk(data);
+    } catch (error) {
+      Alert.alert('Gagal menyegarkan', error.message);
+    } finally {
+      setMenyegarkan(false);
+    }
+  }
 
   function ubahFavorit(id) {
     if (favorit.includes(id)) {
@@ -108,6 +122,8 @@ export default function Beranda() {
         contentContainerStyle={styles.isiDaftar}
         extraData={favorit}
         keyboardShouldPersistTaps="handled"
+        refreshing={menyegarkan}
+        onRefresh={segarkan}
         renderItem={({ item }) => <KartuProduk produk={item} favorit={favorit.includes(item.id)} onTekan={() => router.push(`/produk/${item.id}`)} onTekanFavorit={() => ubahFavorit(item.id)} />}
         ListEmptyComponent={
           <View style={styles.kosong}>

@@ -5,8 +5,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 import KartuProduk from '@/components/KartuProduk';
 import BannerPromo from '@/components/BannerPromo';
+import TombolFilter from '@/components/TombolFilter';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
 import { ambilDaftarProduk } from '@/lib/api';
+import { muatFavorit, simpanFavorit } from '@/lib/favorit';
 
 export default function Beranda() {
   const router = useRouter();
@@ -17,7 +19,9 @@ export default function Beranda() {
   const [menyegarkan, setMenyegarkan] = useState(false);
 
   const [favorit, setFavorit] = useState([]);
+  const [favoritSiap, setFavoritSiap] = useState(false);
   const [kataKunci, setKataKunci] = useState('');
+  const [hanyaFavorit, setHanyaFavorit] = useState(false);
   const [kategoriAktif, setKategoriAktif] = useState('semua');
   const [urutTermurah, setUrutTermurah] = useState(false);
 
@@ -35,8 +39,20 @@ export default function Beranda() {
     }
   }
 
+  async function muatFavoritTersimpan() {
+    try {
+      const tersimpan = await muatFavorit();
+      setFavorit(tersimpan);
+    } catch (error) {
+      Alert.alert('Gagal memuat favorit', error.message);
+    } finally {
+      setFavoritSiap(true);
+    }
+  }
+
   useEffect(() => {
     muatProduk();
+    muatFavoritTersimpan();
   }, []);
 
   async function segarkan() {
@@ -52,15 +68,25 @@ export default function Beranda() {
     }
   }
 
-  function ubahFavorit(id) {
+  async function ubahFavorit(id) {
+    let favoritBaru;
+
     if (favorit.includes(id)) {
-      setFavorit(favorit.filter((idFavorit) => idFavorit !== id));
+      favoritBaru = favorit.filter((idFavorit) => idFavorit !== id);
     } else {
-      setFavorit([...favorit, id]);
+      favoritBaru = [...favorit, id];
+    }
+
+    setFavorit(favoritBaru);
+
+    try {
+      await simpanFavorit(favoritBaru);
+    } catch (error) {
+      Alert.alert('Gagal menyimpan favorit', error.message);
     }
   }
 
-  if (memuat) {
+  if (memuat || !favoritSiap) {
     return <LayarMemuat />;
   }
 
@@ -70,7 +96,15 @@ export default function Beranda() {
 
   const daftarKategori = ['semua', ...new Set(daftarProduk.map((produk) => produk.category))];
 
-  const produkTampil = daftarProduk.filter((produk) => produk.title.toLowerCase().includes(kataKunci.toLowerCase()) && (kategoriAktif === 'semua' || produk.category === kategoriAktif));
+  const produkTampil = daftarProduk.filter((produk) => {
+    const cocokKataKunci = produk.title.toLowerCase().includes(kataKunci.toLowerCase());
+
+    const cocokFavorit = !hanyaFavorit || favorit.includes(produk.id);
+
+    const cocokKategori = kategoriAktif === 'semua' || produk.category === kategoriAktif;
+
+    return cocokKataKunci && cocokFavorit && cocokKategori;
+  });
 
   const produkAkhir = urutTermurah ? [...produkTampil].sort((a, b) => a.price - b.price) : produkTampil;
 
@@ -93,6 +127,12 @@ export default function Beranda() {
               <Ionicons name="close-circle" size={20} color={WARNA.teksRedup} />
             </Pressable>
           )}
+        </View>
+
+        <View style={styles.barisFilter}>
+          <TombolFilter label="Semua" ikon="grid-outline" aktif={!hanyaFavorit} onTekan={() => setHanyaFavorit(false)} />
+
+          <TombolFilter label={`Favorit (${favorit.length})`} ikon="heart" aktif={hanyaFavorit} onTekan={() => setHanyaFavorit(true)} />
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.daftarKategori} contentContainerStyle={styles.isiKategori}>
@@ -126,13 +166,23 @@ export default function Beranda() {
         onRefresh={segarkan}
         renderItem={({ item }) => <KartuProduk produk={item} favorit={favorit.includes(item.id)} onTekan={() => router.push(`/produk/${item.id}`)} onTekanFavorit={() => ubahFavorit(item.id)} />}
         ListEmptyComponent={
-          <View style={styles.kosong}>
-            <Ionicons name="search-outline" size={56} color={WARNA.garis} />
+          hanyaFavorit && favorit.length === 0 ? (
+            <View style={styles.kosong}>
+              <Ionicons name="heart-outline" size={56} color={WARNA.garis} />
 
-            <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
+              <Text style={styles.judulKosong}>Belum ada favorit</Text>
 
-            <Text style={styles.teksKosong}>Coba kata kunci atau kategori lain.</Text>
-          </View>
+              <Text style={styles.teksKosong}>Tekan ikon hati pada produk untuk menyimpannya di sini.</Text>
+            </View>
+          ) : (
+            <View style={styles.kosong}>
+              <Ionicons name="search-outline" size={56} color={WARNA.garis} />
+
+              <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
+
+              <Text style={styles.teksKosong}>Coba kata kunci atau kategori lain.</Text>
+            </View>
+          )
         }
       />
     </View>
@@ -173,6 +223,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 15,
     color: WARNA.teks,
+  },
+  barisFilter: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
   },
   daftarKategori: {
     marginTop: 12,

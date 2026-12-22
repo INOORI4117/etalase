@@ -9,6 +9,7 @@ import TombolFilter from '@/components/TombolFilter';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
 import { ambilDaftarProduk } from '@/lib/api';
 import { muatFavorit, simpanFavorit } from '@/lib/favorit';
+import { muatKataKunci, simpanKataKunci } from '@/lib/pencarian';
 
 export default function Beranda() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function Beranda() {
   const [favorit, setFavorit] = useState([]);
   const [favoritSiap, setFavoritSiap] = useState(false);
   const [kataKunci, setKataKunci] = useState('');
+  const [pencarianSiap, setPencarianSiap] = useState(false);
   const [hanyaFavorit, setHanyaFavorit] = useState(false);
   const [kategoriAktif, setKategoriAktif] = useState('semua');
   const [urutTermurah, setUrutTermurah] = useState(false);
@@ -50,9 +52,31 @@ export default function Beranda() {
     }
   }
 
+  async function muatPencarianTersimpan() {
+    try {
+      const kata = await muatKataKunci();
+      setKataKunci(kata);
+    } catch (error) {
+      console.warn(error.message);
+    } finally {
+      setPencarianSiap(true);
+    }
+  }
+
+  async function ubahKataKunci(teks) {
+    setKataKunci(teks);
+
+    try {
+      await simpanKataKunci(teks);
+    } catch (error) {
+      console.warn(error.message);
+    }
+  }
+
   useEffect(() => {
     muatProduk();
     muatFavoritTersimpan();
+    muatPencarianTersimpan();
   }, []);
 
   async function segarkan() {
@@ -86,7 +110,7 @@ export default function Beranda() {
     }
   }
 
-  if (memuat || !favoritSiap) {
+  if (memuat || !favoritSiap || !pencarianSiap) {
     return <LayarMemuat />;
   }
 
@@ -120,10 +144,10 @@ export default function Beranda() {
         <View style={styles.kotakCari}>
           <Ionicons name="search" size={20} color={WARNA.teksRedup} />
 
-          <TextInput style={styles.inputCari} placeholder="Cari produk..." placeholderTextColor={WARNA.teksRedup} value={kataKunci} onChangeText={setKataKunci} />
+          <TextInput style={styles.inputCari} placeholder="Cari produk..." placeholderTextColor={WARNA.teksRedup} value={kataKunci} onChangeText={ubahKataKunci} />
 
           {kataKunci !== '' && (
-            <Pressable onPress={() => setKataKunci('')} hitSlop={8}>
+            <Pressable onPress={() => ubahKataKunci('')} hitSlop={8}>
               <Ionicons name="close-circle" size={20} color={WARNA.teksRedup} />
             </Pressable>
           )}
@@ -169,17 +193,13 @@ export default function Beranda() {
           hanyaFavorit && favorit.length === 0 ? (
             <View style={styles.kosong}>
               <Ionicons name="heart-outline" size={56} color={WARNA.garis} />
-
               <Text style={styles.judulKosong}>Belum ada favorit</Text>
-
               <Text style={styles.teksKosong}>Tekan ikon hati pada produk untuk menyimpannya di sini.</Text>
             </View>
           ) : (
             <View style={styles.kosong}>
               <Ionicons name="search-outline" size={56} color={WARNA.garis} />
-
               <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
-
               <Text style={styles.teksKosong}>Coba kata kunci atau kategori lain.</Text>
             </View>
           )

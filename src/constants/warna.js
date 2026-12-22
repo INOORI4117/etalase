@@ -1,7 +1,7 @@
 // Semua warna aplikasi dikumpulkan di satu tempat. // Jika ingin mengganti tema, cukup ubah nilai di file ini.
 export const WARNA = {
-  utama: '#4F46E5', // ungu (indigo) untuk tombol, harga, dan elemen aktif
-  utamaMuda: '#EEF2FF', // latar lembut untuk label kategori
+  utama: '#DB2777',
+  utamaMuda: '#FCE7F3', // latar lembut untuk label kategori
   latar: '#F5F6FA', // latar belakang layar kartu
   latarKartu: '#FFFFFF', // latar kartu produk
   latarGambar: '#F1F2F6', // latar di belakang gambar produk
